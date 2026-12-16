@@ -45,6 +45,36 @@
   $('#name').addEventListener('keydown', (e) => e.key === 'Enter' && go());
   $('#codeIn').addEventListener('keydown', (e) => e.key === 'Enter' && go());
 
+  // foto de perfil: se recorta a un cuadrado de 128 px y se guarda en este navegador
+  let avatar = localStorage.getItem('kiriki_avatar') || null;
+  function showAvatar() {
+    const b = $('#avatarBtn');
+    b.classList.toggle('has', !!avatar);
+    b.style.backgroundImage = avatar ? `url("${avatar}")` : '';
+    $('#avatarDel').classList.toggle('hidden', !avatar);
+  }
+  showAvatar();
+  $('#avatarBtn').addEventListener('click', () => $('#avatarIn').click());
+  $('#avatarDel').addEventListener('click', () => { avatar = null; localStorage.removeItem('kiriki_avatar'); showAvatar(); });
+  $('#avatarIn').addEventListener('change', (e) => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    const img = new Image();
+    img.onload = () => {
+      const S = 128, c = document.createElement('canvas');
+      c.width = c.height = S;
+      const side = Math.min(img.width, img.height);
+      c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, S, S);
+      avatar = c.toDataURL('image/jpeg', 0.82);
+      URL.revokeObjectURL(img.src);
+      try { localStorage.setItem('kiriki_avatar', avatar); } catch (err) { /* sin espacio */ }
+      showAvatar();
+    };
+    img.onerror = () => toast('No se pudo leer esa imagen.');
+    img.src = URL.createObjectURL(f);
+  });
+
   function go() {
     const name = $('#name').value.trim();
     if (!name) { $('#homeErr').textContent = 'Escribe tu nombre.'; return; }
@@ -54,8 +84,8 @@
       sessionStorage.setItem('kiriki_room', r.code);
       history.replaceState(null, '', '/join/' + r.code);
     };
-    if (tab === 'join') socket.emit('join', { code: $('#codeIn').value.trim().toUpperCase(), name, playerId: myId }, done);
-    else socket.emit('create', { name, playerId: myId }, done);
+    if (tab === 'join') socket.emit('join', { code: $('#codeIn').value.trim().toUpperCase(), name, playerId: myId, avatar }, done);
+    else socket.emit('create', { name, playerId: myId, avatar }, done);
   }
 
   // reconexión automática (refrescar la página o caída de red)
@@ -146,7 +176,7 @@
       const hp = v.phase === 'lobby' ? '' : (p.out && p.pay != null ? `<span class="owe">${euro(p.pay)}</span>` : `<span class="hp">${'♥'.repeat(Math.max(0, p.lives))}</span>`);
       const tags = (p.id === v.hostId ? '<span class="tag" title="Anfitrión">👑</span>' : '') + (p.id === v.me ? '<span class="tag">TÚ</span>' : '');
       const kick = isHost && v.phase === 'lobby' && p.id !== v.me ? `<button class="kick" data-kick="${esc(p.id)}" title="Quitar">✕</button>` : '';
-      return `<div class="${cls.join(' ')}"><span class="dot ${p.connected ? '' : 'off'}"></span>${p.isBot ? '🤖' : ''}<span class="nm" title="${esc(p.name)}">${esc(p.name)}</span>${tags}${hp}${kick}</div>`;
+      return `<div class="${cls.join(' ')}"><span class="dot ${p.connected ? '' : 'off'}"></span>${p.avatar ? `<span class="av" style="background-image:url('${esc(p.avatar)}')"></span>` : (p.isBot ? '🤖' : '<span class="av none"></span>')}<span class="nm" title="${esc(p.name)}">${esc(p.name)}</span>${tags}${hp}${kick}</div>`;
     }).join('');
     $$('#pgrid [data-kick]').forEach((b) => b.addEventListener('click', () => act('kick', { id: b.dataset.kick })));
 

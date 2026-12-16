@@ -80,17 +80,18 @@ class Room {
   err(pid, text) { const p = this.get(pid); if (p && p.socketId) this.hooks.emit(p.socketId, 'toast', text); }
 
   // ---------- jugadores ----------
-  addPlayer(id, name, socketId) {
+  addPlayer(id, name, socketId, avatar) {
     const ex = this.get(id);
     if (ex && !ex.left) {
       if (ex.socketId && ex.socketId !== socketId) this.hooks.emit(ex.socketId, 'kicked', 'Has abierto la sala en otra pestaña.');
       ex.socketId = socketId; ex.connected = true;
+      if (avatar !== undefined) ex.avatar = avatar;
       this.broadcast();
       return { ok: true };
     }
     if (this.phase !== 'lobby') return { error: 'La partida ya ha empezado. Espera a la siguiente.' };
     if (this.players.length >= MAX_PLAYERS) return { error: 'La sala está llena (máximo 20 jugadores).' };
-    const p = { id, name: this.uniqueName(name, id), isBot: false, socketId, connected: true, lives: 0, out: false, left: false };
+    const p = { id, name: this.uniqueName(name, id), isBot: false, socketId, connected: true, lives: 0, out: false, left: false, avatar: avatar || null };
     this.players.push(p);
     if (!this.hostId) this.hostId = id;
     this.msg('sys', p.name, this.players.length === 1 ? 'ha creado la sala.' : 'se sienta a la mesa.', { icon: 'join' });
@@ -394,7 +395,7 @@ class Room {
       settings: this.settings,
       maxPlayers: MAX_PLAYERS,
       turnSeconds: TURN_MS / 1000,
-      players: this.players.map((p) => ({ id: p.id, name: p.name, isBot: p.isBot, lives: p.lives, out: p.out, connected: p.connected, left: !!p.left, pay: this.phase !== 'lobby' && p.out ? p.pay : null })),
+      players: this.players.map((p) => ({ id: p.id, name: p.name, isBot: p.isBot, avatar: p.avatar || null, lives: p.lives, out: p.out, connected: p.connected, left: !!p.left, pay: this.phase !== 'lobby' && p.out ? p.pay : null })),
       game: g && {
         round: g.round, turnId: g.turnId, step: g.step, deadline: g.deadline,
         announcement: g.announcement, announcerId: g.announcerId,

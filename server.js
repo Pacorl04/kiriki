@@ -91,6 +91,23 @@ app.delete('/api/emotes/:id', (req, res) => {
   res.json({ ok: true });
 });
 
+// ---------- fotos de perfil (en memoria, se borran al cerrar la sala) ----------
+const avatars = new Map(); // id -> { buf, code }
+function saveAvatar(dataUrl, code) {
+  const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ''));
+  if (!m) return null;
+  const buf = Buffer.from(m[1], 'base64');
+  if (buf.length > 60 * 1024 || buf[0] !== 0xff || buf[1] !== 0xd8) return null;
+  const id = crypto.randomUUID();
+  avatars.set(id, { buf, code });
+  return '/avatar/' + id + '.jpg';
+}
+app.get('/avatar/:id.jpg', (req, res) => {
+  const a = avatars.get(req.params.id);
+  if (!a) return res.status(404).end();
+  res.set('Content-Type', 'image/jpeg').set('Cache-Control', 'public, max-age=86400').send(a.buf);
+});
+
 // ---------- salas ----------
 const server = http.createServer(app);
 const io = new Server(server, { maxHttpBufferSize: 1e5 });
@@ -107,7 +124,10 @@ function createRoom() {
     emit: (sid, ev, data) => io.to(sid).emit(ev, data),
     emitRoom: (ev, data) => io.to('room:' + code).emit(ev, data),
     emoteExists,
-    onEmpty: () => rooms.delete(code),
+    onEmpty: () => {
+      rooms.delete(code);
+      for (const [id, a] of avatars) if (a.code === code) avatars.delete(id);
+    },
   });
   rooms.set(code, room);
   return room;
@@ -118,8 +138,9 @@ io.on('connection', (socket) => {
   let room = null, pid = null;
   socket.emit('emotes', listEmotes());
 
-  function enter(r, playerId, name, cb) {
-    const res = r.addPlayer(playerId, name, socket.id);
+  function enter(r, playerId, name, cb, avatarData) {
+    const avatar = avatarData === undefined ? undefined : saveAvatar(avatarData, r.code);
+    const res = r.addPlayer(playerId, name, socket.id, avatar);
     if (res.error) return cb && cb(res);
     if (room && room !== r) room.leave(pid);
     room = r; pid = playerId;
@@ -133,7 +154,7 @@ io.on('connection', (socket) => {
     d = d || {};
     if (!validId(d.playerId)) return cb && cb({ error: 'Identificador no válido.' });
     if (!String(d.name || '').trim()) return cb && cb({ error: 'Escribe tu nombre.' });
-    enter(createRoom(), d.playerId, d.name, cb);
+    enter(createRoom(), d.playerId, d.name, cb, d.avatar);
   });
 
   socket.on('join', (d, cb) => {
@@ -142,7 +163,7 @@ io.on('connection', (socket) => {
     if (!r) return cb && cb({ error: 'No existe ninguna sala con ese código.' });
     if (!validId(d.playerId)) return cb && cb({ error: 'Identificador no válido.' });
     if (!r.get(d.playerId) && !String(d.name || '').trim()) return cb && cb({ error: 'Escribe tu nombre.' });
-    enter(r, d.playerId, d.name, cb);
+    enter(r, d.playerId, d.name, cb, d.avatar);
   });
 
   socket.on('action', (a) => {

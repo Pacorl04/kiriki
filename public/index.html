@@ -17,8 +17,13 @@
         <button class="tab active" data-tab="create">Crear partida</button>
         <button class="tab" data-tab="join">Unirse</button>
       </div>
-      <label class="lbl" for="name">Tu nombre</label>
-      <input id="name" maxlength="16" placeholder="¿Cómo te llamas?" autocomplete="off">
+      <label class="lbl" for="name">Tu nombre y foto (opcional)</label>
+      <div class="name-row">
+        <button type="button" id="avatarBtn" class="avatar-pick" title="Elegir foto de perfil"><span>+ Foto</span></button>
+        <input id="name" maxlength="16" placeholder="¿Cómo te llamas?" autocomplete="off">
+      </div>
+      <input id="avatarIn" type="file" accept="image/*" class="hidden">
+      <button type="button" id="avatarDel" class="btn link small hidden">Quitar foto</button>
       <div id="joinBox" class="hidden">
         <label class="lbl" for="codeIn">Código de la sala</label>
         <input id="codeIn" maxlength="6" placeholder="ABC123" autocomplete="off" class="code-input">
