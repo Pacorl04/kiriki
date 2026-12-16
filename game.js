@@ -156,11 +156,11 @@ class Room {
     switch (a.type) {
       case 'chat': {
         const t = String(a.text || '').trim().slice(0, 300);
-        if (t) this.msg('chat', p.name, t);
+        if (t) this.msg('chat', p.name, t, { avatar: p.avatar || null });
         return;
       }
       case 'sticker': {
-        if (typeof a.emote === 'string' && this.hooks.emoteExists(a.emote)) this.msg('sticker', p.name, '', { emote: a.emote });
+        if (typeof a.emote === 'string' && this.hooks.emoteExists(a.emote)) this.msg('sticker', p.name, '', { emote: a.emote, avatar: p.avatar || null });
         return;
       }
       case 'leave': return this.leave(pid);

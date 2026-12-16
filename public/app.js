@@ -62,11 +62,11 @@
     if (!f) return;
     const img = new Image();
     img.onload = () => {
-      const S = 128, c = document.createElement('canvas');
+      const S = 480, c = document.createElement('canvas');
       c.width = c.height = S;
       const side = Math.min(img.width, img.height);
       c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, S, S);
-      avatar = c.toDataURL('image/jpeg', 0.82);
+      avatar = c.toDataURL('image/jpeg', 0.8);
       URL.revokeObjectURL(img.src);
       try { localStorage.setItem('kiriki_avatar', avatar); } catch (err) { /* sin espacio */ }
       showAvatar();
@@ -176,7 +176,7 @@
       const hp = v.phase === 'lobby' ? '' : (p.out && p.pay != null ? `<span class="owe">${euro(p.pay)}</span>` : `<span class="hp">${'♥'.repeat(Math.max(0, p.lives))}</span>`);
       const tags = (p.id === v.hostId ? '<span class="tag" title="Anfitrión">👑</span>' : '') + (p.id === v.me ? '<span class="tag">TÚ</span>' : '');
       const kick = isHost && v.phase === 'lobby' && p.id !== v.me ? `<button class="kick" data-kick="${esc(p.id)}" title="Quitar">✕</button>` : '';
-      return `<div class="${cls.join(' ')}"><span class="dot ${p.connected ? '' : 'off'}"></span>${p.avatar ? `<span class="av" style="background-image:url('${esc(p.avatar)}')"></span>` : (p.isBot ? '🤖' : '<span class="av none"></span>')}<span class="nm" title="${esc(p.name)}">${esc(p.name)}</span>${tags}${hp}${kick}</div>`;
+      return `<div class="${cls.join(' ')}"><span class="dot ${p.connected ? '' : 'off'}"></span>${p.avatar ? `<span class="av zoom" data-zoom="${esc(p.avatar)}" title="Ver foto" style="background-image:url('${esc(p.avatar)}')"></span>` : (p.isBot ? '🤖' : '<span class="av none"></span>')}<span class="col"><span class="line"><span class="nm" title="${esc(p.name)}">${esc(p.name)}</span>${tags}</span>${hp}</span>${kick}</div>`;
     }).join('');
     $$('#pgrid [data-kick]').forEach((b) => b.addEventListener('click', () => act('kick', { id: b.dataset.kick })));
 
@@ -280,7 +280,10 @@
   const list = $('#chatList');
   const ICON = { join: '➕', bot: '🤖', leave: '🚪', host: '👑', start: '🎲', lose: '💔', out: '☠️', win: '🏆', bet: '💶' };
   function msgHTML(m) {
-    const who = m.who ? `<b>${esc(m.who)}</b> ` : '';
+    let who = m.who ? `<b>${esc(m.who)}</b> ` : '';
+    if (m.kind === 'chat' || m.kind === 'sticker') {
+      who = (m.avatar ? `<span class="cav zoom" data-zoom="${esc(m.avatar)}" style="background-image:url('${esc(m.avatar)}')"></span>` : '<span class="cav none"></span>') + who;
+    }
     if (m.kind === 'chat') return `<div class="m">${who}${esc(m.text)}</div>`;
     if (m.kind === 'sticker') {
       const e = emotes.find((x) => x.id === m.emote);
@@ -369,6 +372,14 @@
     return `<li class="${cls}">${esc(v.label)}${note}</li>`;
   }).join('');
   $$('.tableBtn').forEach((b) => b.addEventListener('click', () => openModal('#tableModal')));
+
+  // ver una foto de perfil en grande
+  document.addEventListener('click', (e) => {
+    const z = e.target.closest('[data-zoom]');
+    if (!z) return;
+    $('#photoBig').src = z.dataset.zoom;
+    openModal('#photoModal');
+  });
 
   function openModal(id) { $(id).classList.remove('hidden'); }
   function closeModals() { $$('.modal').forEach((m) => m.classList.add('hidden')); }

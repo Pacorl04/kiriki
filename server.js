@@ -97,7 +97,7 @@ function saveAvatar(dataUrl, code) {
   const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ''));
   if (!m) return null;
   const buf = Buffer.from(m[1], 'base64');
-  if (buf.length > 60 * 1024 || buf[0] !== 0xff || buf[1] !== 0xd8) return null;
+  if (buf.length > 250 * 1024 || buf[0] !== 0xff || buf[1] !== 0xd8) return null;
   const id = crypto.randomUUID();
   avatars.set(id, { buf, code });
   return '/avatar/' + id + '.jpg';
@@ -110,7 +110,7 @@ app.get('/avatar/:id.jpg', (req, res) => {
 
 // ---------- salas ----------
 const server = http.createServer(app);
-const io = new Server(server, { maxHttpBufferSize: 1e5 });
+const io = new Server(server, { maxHttpBufferSize: 5e5 });
 const rooms = new Map();
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function newCode() {
