@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: kiriki-azul
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: UPLOAD_PASSWORD
+        sync: false

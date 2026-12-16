@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kiriki · Dados y faroles</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎲</text></svg>">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <!-- PORTADA -->
+  <section id="home" class="screen">
+    <h1 class="logo">KIRIKI</h1>
+    <p class="tagline">Dos dados, un vaso y cara de póker.</p>
+    <div class="card home-card">
+      <div class="tabs">
+        <button class="tab active" data-tab="create">Crear partida</button>
+        <button class="tab" data-tab="join">Unirse</button>
+      </div>
+      <label class="lbl" for="name">Tu nombre</label>
+      <input id="name" maxlength="16" placeholder="¿Cómo te llamas?" autocomplete="off">
+      <div id="joinBox" class="hidden">
+        <label class="lbl" for="codeIn">Código de la sala</label>
+        <input id="codeIn" maxlength="6" placeholder="ABC123" autocomplete="off" class="code-input">
+      </div>
+      <button id="goBtn" class="btn primary big">Crear partida</button>
+      <p id="homeErr" class="err"></p>
+    </div>
+    <div class="row center gap">
+      <button class="btn ghost soundBtn" title="Sonido">🔊</button>
+      <button class="btn ghost tableBtn">Ver tabla de valores</button>
+    </div>
+  </section>
+
+  <!-- SALA / PARTIDA -->
+  <section id="room" class="screen hidden">
+    <div class="layout">
+      <main class="main">
+        <header class="topbar">
+          <h2 class="logo small">KIRIKI</h2>
+          <span id="roundLbl" class="muted"></span>
+          <span id="betLbl" class="pill bet hidden"></span>
+          <div class="spacer"></div>
+          <button class="btn ghost sm soundBtn" title="Sonido">🔊</button>
+          <button class="btn ghost sm tableBtn">Tabla</button>
+          <span id="codeBadge" class="code-badge" title="Código de la sala"></span>
+        </header>
+
+        <div class="card">
+          <div class="card-head">
+            <h3 id="playersTitle">Jugadores</h3>
+            <button id="addBotBtn" class="btn ghost sm hidden">+ Bot</button>
+          </div>
+          <div id="pgrid" class="pgrid"></div>
+        </div>
+
+        <!-- Sala de espera -->
+        <div id="lobby">
+          <div class="card">
+            <h3>Invita a tus amigos</h3>
+            <div class="invite">
+              <code id="inviteLink"></code>
+              <button id="copyBtn" class="btn sm">Copiar enlace</button>
+            </div>
+            <p class="muted small">También pueden entrar con el código <b id="codeTxt"></b>.</p>
+          </div>
+          <div class="card">
+            <h3>Reglas de la partida <span id="hostOnly" class="muted small"></span></h3>
+            <label class="lbl">Vidas por jugador</label>
+            <div class="seg" id="livesSeg">
+              <button data-lives="1">1 vida</button><button data-lives="3">3 vidas</button><button data-lives="5">5 vidas</button>
+            </div>
+            <label class="lbl">Modo</label>
+            <div class="seg" id="modeSeg">
+              <button data-mode="normal">Normal</button><button data-mode="bet">Apuesta 💶</button>
+            </div>
+            <div id="betBox" class="hidden">
+              <label class="lbl" for="intervalIn">Intervalo entre puestos (€)</label>
+              <input id="intervalIn" type="number" min="0.01" max="100" step="0.05" value="0.10">
+              <p id="betExample" class="muted small"></p>
+            </div>
+          </div>
+          <button id="startBtn" class="btn primary big">Iniciar partida</button>
+          <p id="startHint" class="muted center small"></p>
+        </div>
+
+        <!-- Partida -->
+        <div id="game" class="hidden">
+          <div id="banner" class="banner"></div>
+          <div class="table-area">
+            <div class="dice-row">
+              <div id="die1" class="die unknown">?</div>
+              <div id="die2" class="die unknown">?</div>
+            </div>
+            <p id="tableMsg" class="table-msg"></p>
+            <div class="timer"><div id="timerBar" class="timer-bar"></div></div>
+            <p id="timerTxt" class="muted small center"></p>
+          </div>
+          <div id="actions" class="actions"></div>
+          <div id="announceBox" class="hidden">
+            <p class="muted small center">Elige lo que dices. Nadie te impide decir menos que el anterior… pero si te levantan, pierdes.</p>
+            <div id="announceGrid" class="announce-grid"></div>
+          </div>
+        </div>
+
+        <!-- Resultados -->
+        <div id="results" class="hidden">
+          <div class="card">
+            <h3 id="resTitle">Clasificación</h3>
+            <div id="resTable"></div>
+            <p id="resPot" class="pot"></p>
+          </div>
+          <button id="rematchBtn" class="btn primary big hidden">Revancha</button>
+          <p id="rematchHint" class="muted center small"></p>
+        </div>
+
+        <button id="leaveBtn" class="btn link">Salir de la sala</button>
+      </main>
+
+      <!-- CHAT -->
+      <aside class="chat card">
+        <div class="chat-head"><b>CHAT</b> <span class="muted small">y tiradas de la mesa</span></div>
+        <div id="chatList" class="chat-list"></div>
+        <div id="emojiPop" class="emoji-pop hidden">
+          <div class="pop-sec">Emojis</div>
+          <div id="stdEmojis" class="emoji-grid"></div>
+          <div class="pop-sec">Emoticonos de la sala <button id="uploadOpen" class="btn ghost xs">🔒 Subir</button></div>
+          <div id="customEmojis" class="emoji-grid custom"></div>
+        </div>
+        <form id="chatForm" class="chat-form" autocomplete="off">
+          <button type="button" id="emojiBtn" class="btn ghost icon">🙂</button>
+          <input id="chatIn" maxlength="300" placeholder="Escribe un mensaje…">
+          <button class="btn primary icon" type="submit">➤</button>
+        </form>
+      </aside>
+    </div>
+  </section>
+
+  <!-- MODAL: tabla de valores -->
+  <div id="tableModal" class="modal hidden">
+    <div class="modal-box">
+      <div class="card-head"><h3>Tabla de valores</h3><button class="btn ghost sm" data-close>Cerrar</button></div>
+      <h4>Las caras</h4>
+      <div id="facesRow" class="faces-row"></div>
+      <h4>Jugadas, de menor a mayor</h4>
+      <ol id="valuesList" class="values-list"></ol>
+      <div class="rules">
+        <p><b>Cómo se juega:</b> tiras los dos dados tapados, los miras y dices una jugada (verdad o farol). El siguiente decide: <b>levantar</b> el vaso o <b>tirar</b> otra vez y decir algo igual o mayor.</p>
+        <p>Si levantan y la jugada real es igual o mejor que la anunciada, pierde quien levanta. Si es peor, pierde quien la dijo.</p>
+        <p><b>Decir menos que el anterior</b> no está prohibido, pero si te levantan pierdes automáticamente.</p>
+        <p><b>Kiriki</b> (negra + roja) no se anuncia: salta solo al tirarlo y pierde una vida el siguiente jugador.</p>
+        <p>Tienes <b>20 segundos</b> para levantar o tirar y otros <b>20</b> para decir tu jugada. Si se acaba el tiempo, pierdes una vida.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: subir emoticono -->
+  <div id="uploadModal" class="modal hidden">
+    <div class="modal-box narrow">
+      <div class="card-head"><h3>Subir emoticono</h3><button class="btn ghost sm" data-close>Cerrar</button></div>
+      <label class="lbl" for="pwIn">Contraseña</label>
+      <input id="pwIn" type="password" autocomplete="off">
+      <label class="lbl" for="fileIn">Imagen (PNG, JPG, GIF o WEBP, máx. 1,5 MB)</label>
+      <input id="fileIn" type="file" accept="image/png,image/jpeg,image/gif,image/webp">
+      <div id="preview" class="preview"></div>
+      <button id="uploadBtn" class="btn primary">Subir</button>
+      <p id="uploadMsg" class="err"></p>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
