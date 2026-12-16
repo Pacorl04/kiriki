@@ -143,7 +143,7 @@
       if (g && v.phase === 'playing' && g.turnId === p.id && g.step !== 'reveal') cls.push('turn');
       if (g && v.phase === 'playing' && g.announcerId === p.id && g.step === 'decide') cls.push('ann');
       if (v.phase !== 'lobby' && p.out) cls.push('out');
-      const hp = v.phase === 'lobby' ? '' : `<span class="hp">${'♥'.repeat(Math.max(0, p.lives))}</span>`;
+      const hp = v.phase === 'lobby' ? '' : (p.out && p.pay != null ? `<span class="owe">${euro(p.pay)}</span>` : `<span class="hp">${'♥'.repeat(Math.max(0, p.lives))}</span>`);
       const tags = (p.id === v.hostId ? '<span class="tag" title="Anfitrión">👑</span>' : '') + (p.id === v.me ? '<span class="tag">TÚ</span>' : '');
       const kick = isHost && v.phase === 'lobby' && p.id !== v.me ? `<button class="kick" data-kick="${esc(p.id)}" title="Quitar">✕</button>` : '';
       return `<div class="${cls.join(' ')}"><span class="dot ${p.connected ? '' : 'off'}"></span>${p.isBot ? '🤖' : ''}<span class="nm" title="${esc(p.name)}">${esc(p.name)}</span>${tags}${hp}${kick}</div>`;

@@ -88,7 +88,8 @@ input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(95,176,255
 .pchip.me { border-color: #2d5b96; }
 .pchip.turn { border-color: var(--accent); background: #12345f; box-shadow: 0 0 0 2px rgba(95,176,255,.25); }
 .pchip.ann::after { content: "🥤"; font-size: 11px; }
-.pchip.out { opacity: .4; }
+.pchip.out { opacity: .55; }
+.pchip .owe { font-size: 11px; font-weight: 700; color: var(--gold); white-space: nowrap; }
 .pchip.out .nm { text-decoration: line-through; }
 .pchip .tag { font-size: 9.5px; background: #1d3d69; color: var(--accent2); padding: 1px 4px; border-radius: 4px; }
 .pchip .kick { background: none; border: none; color: var(--muted); cursor: pointer; padding: 0 2px; font-size: 12px; }

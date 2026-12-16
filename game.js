@@ -39,6 +39,7 @@ for (let r = 1; r <= 15; r++) {
 
 const die = () => crypto.randomInt(1, 7);
 const round2 = (x) => Math.round(x * 100) / 100;
+const euro = (x) => round2(x).toFixed(2).replace('.', ',') + ' €';
 
 class Room {
   constructor(code, hooks) {
@@ -115,9 +116,10 @@ class Room {
     if (this.phase === 'playing') {
       p.left = true; p.connected = false;
       this.msg('sys', p.name, 'abandona la partida.', { icon: 'leave' });
+      this.transferHost(pid);
       if (!p.out) {
         p.out = true; p.lives = 0;
-        this.g.eliminated.push(p.id);
+        this.eliminate(p);
         if (this.alive().length <= 1) return this.finish();
         if (this.g.step !== 'reveal' && (this.g.turnId === pid || this.g.announcerId === pid)) {
           this.startRound(this.nextAlive(pid).id);
@@ -127,13 +129,16 @@ class Room {
       this.players = this.players.filter((q) => q.id !== pid);
       this.msg('sys', p.name, silent ? 'se ha desconectado.' : 'se ha ido.', { icon: 'leave' });
     }
-    if (this.hostId === pid) {
-      const h = this.players.find((q) => !q.isBot && !q.left);
-      this.hostId = h ? h.id : null;
-      if (h) this.msg('sys', h.name, 'es ahora el anfitrión.', { icon: 'host' });
-    }
+    this.transferHost(pid);
     if (!this.players.some((q) => !q.isBot && !q.left)) return this.destroy();
     this.broadcast();
+  }
+
+  transferHost(pid) {
+    if (this.hostId !== pid) return;
+    const h = this.players.find((q) => !q.isBot && !q.left && q.id !== pid);
+    this.hostId = h ? h.id : null;
+    if (h) this.msg('sys', h.name, 'pasa a ser quien organiza la sala.', { icon: 'host' });
   }
 
   destroy() {
@@ -290,10 +295,11 @@ class Room {
       if (g.prevAnnouncement != null && g.announcement < g.prevAnnouncement) {
         loser = ann;
         reason = `pierde por decir menos que el anterior (${label(g.announcement)} después de ${label(g.prevAnnouncement)}).`;
-      } else if (actual >= g.announcement) {
+      } else if (actual === g.announcement) {
+        // Solo es verdad si la jugada coincide EXACTAMENTE con lo anunciado
         loser = p; reason = `pierde: ${ann.name} decía la verdad.`;
       } else {
-        loser = ann; reason = 'pierde: ¡iba de farol!';
+        loser = ann; reason = `pierde: ¡no era ${label(g.announcement)}!`;
       }
       this.msg('roll', p.name, `levanta el vaso de ${ann.name}: había ${faces(g.dice)} (${label(actual)}).`, { hot: true });
       return this.loseLife(loser.id, reason, { kind: 'lift', dice: g.dice, rollerId: ann.id, liftedBy: pid, actual });
@@ -306,12 +312,18 @@ class Room {
     this.msg('sys', p.name, reason + (p.lives > 0 ? ` Le quedan ${p.lives} ♥` : ''), { icon: 'lose' });
     if (p.lives <= 0) {
       p.out = true;
-      g.eliminated.push(p.id);
-      this.msg('sys', p.name, 'queda fuera de la partida.', { icon: 'out' });
+      this.eliminate(p);
+      this.msg('sys', p.name, 'queda fuera de la partida.' + (g.bet ? ` Paga ${euro(p.pay)}.` : ''), { icon: 'out' });
     }
     g.reveal = Object.assign({ loserId: id, reason }, reveal);
     g.nextStart = p.out ? (this.nextAlive(p.id) || {}).id : p.id;
     this.setStep('reveal', REVEAL_MS);
+  }
+
+  eliminate(p) {
+    const g = this.g;
+    g.eliminated.push(p.id);
+    p.pay = g.bet ? round2((g.startCount - g.eliminated.length) * g.interval) : null;
   }
 
   afterReveal() {
@@ -357,14 +369,15 @@ class Room {
     if (g.step === 'decide') {
       const a = g.announcement, pv = g.prevAnnouncement;
       if (pv != null && a < pv) return this.play(p.id, 'lift', {});
-      const truth = PROB_GE[a];
-      return this.play(p.id, truth < 0.25 + Math.random() * 0.3 ? 'lift' : 'roll', {});
+      // con la regla exacta, anunciar alto es más arriesgado: levantan más cuanto más alto
+      const pLift = 0.25 + 0.03 * a;
+      return this.play(p.id, Math.random() < pLift ? 'lift' : 'roll', {});
     }
     if (g.step === 'announce') {
       const actual = evaluate(g.dice[0], g.dice[1]);
       const last = g.announcement || 0;
       let r;
-      if (actual > last) r = Math.random() < 0.15 ? Math.min(MAX_ANNOUNCE, actual + 1) : actual;
+      if (actual >= last) r = actual;
       else r = Math.min(MAX_ANNOUNCE, last + 1 + crypto.randomInt(2));
       return this.play(p.id, 'announce', { rank: r });
     }
@@ -381,7 +394,7 @@ class Room {
       settings: this.settings,
       maxPlayers: MAX_PLAYERS,
       turnSeconds: TURN_MS / 1000,
-      players: this.players.map((p) => ({ id: p.id, name: p.name, isBot: p.isBot, lives: p.lives, out: p.out, connected: p.connected, left: !!p.left })),
+      players: this.players.map((p) => ({ id: p.id, name: p.name, isBot: p.isBot, lives: p.lives, out: p.out, connected: p.connected, left: !!p.left, pay: this.phase !== 'lobby' && p.out ? p.pay : null })),
       game: g && {
         round: g.round, turnId: g.turnId, step: g.step, deadline: g.deadline,
         announcement: g.announcement, announcerId: g.announcerId,
