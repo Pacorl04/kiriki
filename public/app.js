@@ -14,15 +14,8 @@
   const label = (r) => (VALUES[r - 1] || {}).label || '?';
   const FACES = [null, { n: 'Negra' }, { n: 'Roja' }, { n: 'Jota' }, { n: 'Dama' }, { n: 'Rey' }, { n: 'As' }];
 
-  function dieInner(f) {
-    if (f === 1 || f === 2) return '<div class="pips">' + '<i></i>'.repeat(9) + '</div>';
-    if (f === 3) return 'J';
-    if (f === 4) return 'Q';
-    if (f === 5) return 'K';
-    if (f === 6) return '<div class="ace"></div>';
-    return '?';
-  }
-  const dieClass = (f) => 'die' + (f === 2 || f === 5 ? ' red' : '');
+  const dieInner = (f) => window.KirikiDice.svg(f);
+  const dieClass = () => 'die';
   function setDie(el, f, animate) {
     el.className = f ? dieClass(f) + (animate ? ' roll' : '') : 'die unknown';
     el.innerHTML = f ? dieInner(f) : '?';
